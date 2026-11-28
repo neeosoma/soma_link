@@ -98,7 +98,6 @@ const BOT_TEXTS: Record<string, string> = {
 🐈 Спутники — кот-хранитель и пёс-хранитель (⭐220)
 
 Открыть витрину → кнопка «Бутик» в меню или /catalog в мини-приложении.`,
->>>>>>> 7805ac7 (feat(bot): add /start, /help, /catalog command replies to soma-stars edge function)
 };
 
 const CORS = {
@@ -166,7 +165,6 @@ async function tgApi(botToken: string, method: string, payload: Record<string, u
 
 Deno.serve(async req => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-    if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
     const botToken = Deno.env.get('TG_BOT_TOKEN') || '';
     const webhookSecret = Deno.env.get('TG_WEBHOOK_SECRET') || '';
@@ -175,6 +173,19 @@ Deno.serve(async req => {
     if (!botToken || !supabaseUrl || !serviceKey) {
         return json({ error: 'Не заданы секреты TG_BOT_TOKEN / SUPABASE_SERVICE_ROLE_KEY' }, 500);
     }
+
+    // 3. ДИАГНОСТИКА WEBHOOK (GET /diagnose) — показывает, как Telegram видит вебхук
+    if (req.method === 'GET') {
+        const url = new URL(req.url);
+        const path = url.pathname.replace(/\/+$/, '');
+        if (path.endsWith('/diagnose')) {
+            const info = await tgApi(botToken, 'getWebhookInfo', {});
+            return json(info);
+        }
+        return json({ error: 'Method not allowed' }, 405);
+    }
+
+    if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '');

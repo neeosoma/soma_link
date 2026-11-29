@@ -1309,13 +1309,12 @@
                                     <button type="button" class="rx-tab rx-tab--gold" data-rx-tab="collect" aria-pressed="false">✦ CD</button>
                                     <button type="button" class="rx-tab" data-rx-tab="owned" aria-pressed="false" id="rx-tab-owned">МОИ</button>
                                 </div>
-                                <div class="rx-sources" aria-label="Источник звука">
-                                    <button type="button" class="rx-src-chip" data-rx-src="cd" aria-pressed="true" title="CD-ROM приёмник NEEOSOMA AV-88">◉ CD</button>
-                                    <button type="button" class="rx-src-chip rx-src-chip--spotify" data-rx-src="spotify" aria-pressed="false" title="Слушать через Spotify">
+                                <div class="rx-sources" aria-label="Каналы проекта">
+                                    <button type="button" class="rx-src-chip rx-src-chip--spotify" data-rx-src="spotify" aria-pressed="false" title="Открыть NEEOSOMA в Spotify">
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.58 14.42a.62.62 0 0 1-.86.2c-2.35-1.43-5.3-1.76-8.79-.96a.62.62 0 0 1-.27-1.21c3.82-.88 7.09-.5 9.72 1.11.3.18.39.57.2.86zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.69-1.65-6.79-2.13-9.97-1.17a.78.78 0 1 1-.45-1.49c3.64-1.1 8.15-.57 11.23 1.33.37.22.49.7.26 1.07zm.1-2.83C14.68 8.96 9.36 8.78 6.28 9.72a.93.93 0 1 1-.54-1.78c3.54-1.08 9.42-.87 13.13 1.33a.93.93 0 0 1-.96 1.6z"/></svg>
                                         <span>SPOTIFY</span>
                                     </button>
-                                    <button type="button" class="rx-src-chip rx-src-chip--yandex" data-rx-src="yandex" aria-pressed="false" title="Слушать через Яндекс Музыку">
+                                    <button type="button" class="rx-src-chip rx-src-chip--yandex" data-rx-src="yandex" aria-pressed="false" title="Открыть NEEOSOMA в Яндекс Музыке">
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.8 6.5h-2.1c-2.2 0-3.7 1.3-3.7 3.4 0 1.5.7 2.5 2.1 3.1l-2.4 4.5h1.9l2.2-4.2h.5v4.2h1.7V6.5h-.2zm-1.5 5.1h-.6c-1.2 0-2-.7-2-1.8 0-1.2.8-1.9 2-1.9h.6v3.7z"/></svg>
                                         <span>Я.МУЗЫКА</span>
                                     </button>

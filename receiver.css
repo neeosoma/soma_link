@@ -867,11 +867,11 @@
     color: #ffebb2;
 }
 
-/* D3F3KT — бесплатный альбом: бренд-зелёный акцент */
-.rx-tab--emerald[aria-pressed="true"] {
-    background: rgba(14, 84, 66, 0.38);
-    border-color: rgba(124, 247, 196, 0.62);
-    color: #b6ffe9;
+/* D3F3KT — бесплатный альбом: бренд-циановый акцент */
+.rx-tab--cyan[aria-pressed="true"] {
+    background: rgba(11, 110, 140, 0.38);
+    border-color: rgba(92, 225, 255, 0.62);
+    color: #d6f8ff;
 }
 
 .rx-src-chip {

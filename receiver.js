@@ -199,8 +199,22 @@
             } finally {
                 clearTimeout(timer);
             }
-            if (!res.ok) return '';
-            const j = await res.json();
+            if (!res.ok) {
+                if (typeof console !== 'undefined' && console.error) {
+                    console.error('[D3F3KT audio] sign error:', res.status, p);
+                }
+                return '';
+            }
+            let j;
+            try { j = await res.json(); } catch (e) {
+                if (typeof console !== 'undefined' && console.error) {
+                    console.error('[D3F3KT audio] bad json:', p, e);
+                }
+                return '';
+            }
+            if (typeof console !== 'undefined' && console.info) {
+                console.info('[D3F3KT audio] signed url for', p, ':', j && j.url ? 'OK' : 'EMPTY');
+            }
             return j && j.url ? String(j.url) : '';
         } catch (_) {
             return '';
@@ -263,9 +277,16 @@
                 cloudD3F3KT.tracks.forEach((t, i) => { t.audioUrl = signed[i] || ''; });
                 // Если сейчас играет D3F3KT cloud-трек, который теперь получил signed-URL —
                 // перезапустить воспроизведение с реальным аудио (иначе остаётся синтез).
+                const signedSummary = signed.map((s, i) => (s ? 'OK' : 'EMPTY:' + cloudD3F3KT.tracks[i].storagePath));
+                if (typeof console !== 'undefined' && console.info) {
+                    console.info('[D3F3KT audio] signed urls:', signedSummary.join(' | '));
+                }
                 if (state.playing) {
                     const refreshed = getTrackById(state.trackId);
                     if (refreshed && refreshed.albumId === 'album_d3f3kt' && refreshed.audioUrl) {
+                        if (typeof console !== 'undefined' && console.info) {
+                            console.info('[D3F3KT audio] restart playback with audio for', refreshed.title);
+                        }
                         startPlayback();
                     }
                 }
@@ -777,7 +798,9 @@
         if (audioEl || typeof document === 'undefined') return audioEl;
         audioEl = document.createElement('audio');
         audioEl.preload = 'metadata';
-        audioEl.crossOrigin = 'anonymous';
+        // NOTE: crossOrigin='anonymous' не ставим — signed URL из Supabase Storage
+        // с CORS-режимом медиа-загрузки часто падает (media error → фолбэк в синтезатор).
+        // Звук идёт напрямую через <audio>, без WebAudio-постановки фильтра.
         audioEl.addEventListener('loadedmetadata', () => {
             const tr = currentTrack();
             if (tr && tr.audioUrl && Number.isFinite(audioEl.duration) && audioEl.duration > 1) {
@@ -797,6 +820,9 @@
         });
         audioEl.addEventListener('error', () => {
             const tr = currentTrack();
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('[D3F3KT audio] media error:', audioEl.error, 'src:', audioEl.src, 'track:', tr && tr.title);
+            }
             if (state.playing && tr && tr.audioUrl) {
                 // Мягкий бесшовный фолбэк на ламповый синтезатор при недоступном аудиофайле
                 startSynthPlayback(tr);
@@ -853,9 +879,15 @@
                 // Загружаем локальный кэш аудио (офлайн), иначе — из сети
                 loadCachedAudioThenPlay(tr, el);
             } else {
+                if (typeof console !== 'undefined' && console.error) {
+                    console.error('[D3F3KT audio] audio element missing, fallback to synth for', tr.title);
+                }
                 startSynthPlayback(tr);
             }
         } else {
+            if (tr.albumId === 'album_d3f3kt' && typeof console !== 'undefined' && console.warn) {
+                console.warn('[D3F3KT audio] no audioUrl yet for', tr.title, '-> synth');
+            }
             startSynthPlayback(tr);
         }
 
@@ -878,7 +910,12 @@
             applyVolume();
             const p = el.play();
             if (p && typeof p.catch === 'function') {
-                p.catch(() => { if (state.playing) startSynthPlayback(tr); });
+                p.catch((e) => {
+                    if (typeof console !== 'undefined' && console.error) {
+                        console.error('[D3F3KT audio] play() rejected:', e && e.message, 'src:', el.src);
+                    }
+                    if (state.playing) startSynthPlayback(tr);
+                });
             }
             // Купленный трек, проигрываемый из сети — качаем в кэш в фоне для офлайна
             if (!useCached && isTrackOwned(tr)) {

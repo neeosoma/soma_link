@@ -204,6 +204,9 @@
 
     function isAlbumOwned(albumId) {
         if (!albumId || typeof albumId !== 'string') return false;
+        // Бесплатный альбом (free: true) — доступен всем сразу, без покупки.
+        const album = getAlbums().find(a => a && a.id === albumId);
+        if (album && album.free) return true;
         if (typeof isOwned === 'function' && isOwned(albumId)) return true;
         try {
             const raw = JSON.parse(localStorage.getItem('soma_owned') || '[]');
@@ -266,6 +269,8 @@
     function priceLabel(tr) {
         if (!tr) return 'ЭФИР';
         if (tr.albumId) {
+            // Бесплатный альбом — показываем «БЕСПЛАТНО» без звезд.
+            if (getAlbums().some(a => a && a.id === tr.albumId && a.free)) return 'БЕСПЛАТНО';
             const usd = tr.priceUsd || '$4';
             const stars = Math.max(1, Math.trunc(Number(tr.stars) || 200));
             return `${usd} · ${stars} ⭐`;
@@ -1307,6 +1312,7 @@
                                     <button type="button" class="rx-tab" data-rx-tab="all" aria-pressed="true">ВСЕ</button>
                                     <button type="button" class="rx-tab" data-rx-tab="radio" aria-pressed="false">ЭФИР</button>
                                     <button type="button" class="rx-tab rx-tab--gold" data-rx-tab="collect" aria-pressed="false">✦ CD</button>
+                                    <button type="button" class="rx-tab rx-tab--emerald" data-rx-tab="d3f3kt" aria-pressed="false">D3F3KT</button>
                                     <button type="button" class="rx-tab" data-rx-tab="owned" aria-pressed="false" id="rx-tab-owned">МОИ</button>
                                 </div>
                                 <div class="rx-sources" aria-label="Каналы проекта">
@@ -1546,6 +1552,7 @@
         // Альбомные диски — платный товар (через альбом целиком), не «свободный эфир»
         if (state.tab === 'radio') return all.filter(t => !t.collectible && !t.albumId);
         if (state.tab === 'collect') return all.filter(t => !!(t.collectible || t.albumId));
+        if (state.tab === 'd3f3kt') return all.filter(t => t.albumId === 'album_d3f3kt');
         if (state.tab === 'owned') return all.filter(t => isTrackOwned(t));
         return all;
     }

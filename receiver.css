@@ -867,6 +867,13 @@
     color: #ffebb2;
 }
 
+/* D3F3KT — бесплатный альбом: бренд-зелёный акцент */
+.rx-tab--emerald[aria-pressed="true"] {
+    background: rgba(14, 84, 66, 0.38);
+    border-color: rgba(124, 247, 196, 0.62);
+    color: #b6ffe9;
+}
+
 .rx-src-chip {
     display: inline-flex;
     align-items: center;

@@ -299,6 +299,27 @@ window.SOMA_ALBUMS = [
       { title: 'Ночной перрон 03:14', audioUrl: '', duration: 168 },
       { title: 'Фосфорный рассвет', audioUrl: '', duration: 204 }
     ]
+  },
+  // --- Д3Ф3KT — БЕСПЛАТНЫЙ АЛЬБОМ ---
+  // Все треки доступны сразу (free: true), без покупки. Кнопки Spotify/Яндекс
+  // открывают канал проекта (artist-ссылки из SOMA_MUSIC).
+  {
+    id: 'album_d3f3kt',
+    title: 'D3F3KT',
+    subtitle: 'Бесплатный альбом · AV-88',
+    note: 'Бесплатный альбом: все треки звучат сразу, без покупки. Послушайте то же на Spotify и Яндекс Музыке.',
+    accent: '#7cf7c4',
+    glow: '#0e7d5c',
+    wax: 'obsidian',
+    priceUsd: 'Free',
+    stars: 0,
+    buyUrl: '',
+    free: true,
+    tracks: [
+      { title: 'D3F3KT · Пульс полуночного трамвая', duration: 172 },
+      { title: 'D3F3KT · Окно на NEEO~CITY', duration: 180 },
+      { title: 'D3F3KT · Бархатный пепел (reprise)', duration: 164 }
+    ]
   }
   // Добавьте альбомы по аналогии: каждый — отдельная запись с уникальным id.
 ];

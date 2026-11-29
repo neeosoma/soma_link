@@ -296,6 +296,7 @@ window.SOMA_ALBUMS = [
     title: 'D3F3KT',
     subtitle: 'Бесплатный альбом · AV-88',
     note: 'Бесплатный альбом: все треки звучат сразу, без покупки. Послушайте то же на Spotify и Яндекс Музыке.',
+    freq: '66.6',
     accent: '#5ce1ff',
     glow: '#0b6e8c',
     wax: 'obsidian',

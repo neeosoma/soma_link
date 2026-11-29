@@ -277,7 +277,7 @@
                     title: ct.title,
                     subtitle: ct.subtitle || 'D3F3KT · облачный трек',
                     note: 'Трек из Supabase облака фонотеки',
-                    freq: '88.4',
+                    freq: (getAlbums().find(a => a && a.id === 'album_d3f3kt') || {}).freq || '88.4',
                     duration: ct.duration,
                     collectible: false,
                     priceUsd: 'Free',
@@ -1753,14 +1753,22 @@
         const cdSpin = ov.querySelector('#rx-cd');
         if (cdSpin) cdSpin.classList.toggle('is-spinning', !!(state.playing && state.source === 'cd'));
 
-        // FM-шкала и ламповая стрелка настройки (88.0 .. 108.0 MHz)
-        const freqNum = Math.max(88, Math.min(108, parseFloat(tr.freq) || 88.4));
+        // FM-шкала и ламповая стрелка настройки (88.0 .. 108.0 MHz).
+        // Отображаем фактическую частоту (может быть вне диапазона, напр. 66.6 FM).
+        const rawFreq = parseFloat(tr.freq) || 88.4;
+        const freqNum = Math.max(88, Math.min(108, rawFreq));
         const freqEl = ov.querySelector('#rx-freq');
         const needle = ov.querySelector('#rx-needle');
-        if (freqEl) freqEl.textContent = `${freqNum.toFixed(1)} FM`;
+        if (freqEl) freqEl.textContent = `${rawFreq.toFixed(1)} FM`;
         if (needle) {
-            const pct = 5 + ((freqNum - 88) / 20) * 90;
-            needle.style.left = `${pct.toFixed(1)}%`;
+            if (rawFreq < 88) {
+                needle.style.left = '5%'; // ниже диапазона — к левому краю
+            } else if (rawFreq > 108) {
+                needle.style.left = '95%';
+            } else {
+                const pct = 5 + ((freqNum - 88) / 20) * 90;
+                needle.style.left = `${pct.toFixed(1)}%`;
+            }
         }
 
         // CD-диск и обложка

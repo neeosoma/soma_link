@@ -246,7 +246,7 @@
             if (typeof supabaseClient === 'undefined' || !supabaseClient) return null;
             const { data, error } = await supabaseClient
                 .from('soma_d3f3kt_tracks')
-                .select('album,title,subtitle,duration,audio_url,spotify_url,yandex_url,sort_order')
+                .select('album,title,subtitle,duration,audio_url,spotify_url,yandex_url,sort_order,note')
                 .eq('album', 'd3f3kt')
                 .order('sort_order', { ascending: true });
             if (error || !Array.isArray(data) || !data.length) {
@@ -263,7 +263,8 @@
                     storagePath: String(r.audio_url || ''),
                     spotifyUrl: String(r.spotify_url || ''),
                     yandexUrl: String(r.yandex_url || ''),
-                    sortOrder: Number(r.sort_order) || i
+                    sortOrder: Number(r.sort_order) || i,
+                    note: String(r.note || '').trim()
                 }))
                 .filter(t => t.title);
             // Сначала ставим плейлист — треки появятся в D3F3KT-табу без ожидания
@@ -278,6 +279,7 @@
                     spotifyUrl: t.spotifyUrl,
                     yandexUrl: t.yandexUrl,
                     sortOrder: t.sortOrder,
+                    note: t.note,
                     audioUrl: '' // заполнится в фоне
                 }))
             };
@@ -368,7 +370,7 @@
                     albumTitle: 'D3F3KT',
                     title: ct.title,
                     subtitle: ct.subtitle || 'D3F3KT · облачный трек',
-                    note: 'Трек из Supabase облака фонотеки',
+                    note: ct.note || 'Трек из Supabase облака фонотеки',
                     freq: (getAlbums().find(a => a && a.id === 'album_d3f3kt') || {}).freq || '88.4',
                     duration: ct.duration,
                     collectible: false,
@@ -1546,7 +1548,7 @@
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.13-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.37.51A3.02 3.02 0 0 0 .5 6.2C0 8.07 0 12 0 12s0 3.93.5 5.8a3.02 3.02 0 0 0 2.13 2.14c1.87.51 9.37.51 9.37.51s7.5 0 9.37-.51a3.02 3.02 0 0 0 2.13-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.8zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>
                                         <span>YOUTUBE</span>
                                     </button>
-                                    <button type="button" class="rx-tab rx-tab--cyan rx-src-tab" data-rx-tab="d3f3kt" aria-pressed="false" title="Альбом D3F3KT из Supabase облака">D3F3KT</button>
+                                    <button type="button" class="rx-tab rx-tab--cyan rx-src-tab" data-rx-tab="d3f3kt" aria-pressed="false" title="Альбом D3F3KT из Supabase облака">D3F3KT (18+)</button>
                                 </div>
                             </div>
                             <div class="rx-list" id="rx-list" role="listbox" aria-label="Список пластинок"></div>

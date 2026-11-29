@@ -1437,11 +1437,13 @@
         ov.querySelectorAll('[data-rx-src]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const src = btn.dataset.rxSrc || 'cd';
-                // YouTube — канал проекта ( ссылка ), не источник звука: открываем в приложении/браузере.
-                if (src === 'youtube') {
-                    const yurl = (window.SOMA_MUSIC && window.SOMA_MUSIC.youtube) || '';
-                    if (typeof openExt === 'function') openExt(yurl);
-                    else if (yurl) window.open(yurl, '_blank');
+                // Spotify / Яндекс / YouTube — кнопки-ссылки на каналы проекта
+                // (не источники звука): открываем соответствующую ссылку в приложении/браузере.
+                // CD остаётся реальным источником звука приёмника.
+                if (src === 'spotify' || src === 'yandex' || src === 'youtube') {
+                    const url = (window.SOMA_MUSIC && window.SOMA_MUSIC[src]) || '';
+                    if (typeof openExt === 'function') openExt(url);
+                    else if (url) window.open(url, '_blank');
                     return;
                 }
                 setSource(src);
@@ -1755,10 +1757,9 @@
         });
         ov.querySelectorAll('[data-rx-src]').forEach(btn => {
             const s = btn.dataset.rxSrc;
+            // CD — реальный источник звука; его pressed-состояние задаёт state.source.
+            // Spotify / Яндекс / YouTube — кнопки-ссылки на каналы, не гаснут.
             btn.setAttribute('aria-pressed', String(s === state.source));
-            if (s === 'spotify' || s === 'yandex') {
-                btn.classList.toggle('is-dim', !resolveStreamForTrack(tr, s));
-            }
         });
 
         // Полка пластинок

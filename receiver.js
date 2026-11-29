@@ -180,6 +180,8 @@
     // Запрашивает подписанный (signed) URL для аудио-файла D3F3KT через edge-функцию.
     // Bucket в Supabase private — прямой public-URL не работает; signed-URL действует
     // ограниченное время и минуется только через edge-функцию (service role в env).
+    // Обязательно с таймаутом: если edge-функция/сеть не отвечает, fetch без
+    // таймаута может зависать бесконечно и блокировать загрузку плейлиста.
     async function signD3F3KTAudio(storagePath) {
         const p = String(storagePath || '').trim();
         if (!p) return '';
@@ -189,7 +191,14 @@
             const u = new URL(D3F3KT_SIGN_URL);
             u.searchParams.set('path', p);
             u.searchParams.set('expiresIn', '3600');
-            const res = await fetch(u.toString());
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 8000);
+            let res;
+            try {
+                res = await fetch(u.toString(), { signal: ctrl.signal });
+            } finally {
+                clearTimeout(timer);
+            }
             if (!res.ok) return '';
             const j = await res.json();
             return j && j.url ? String(j.url) : '';
@@ -231,14 +240,29 @@
                     sortOrder: Number(r.sort_order) || i
                 }))
                 .filter(t => t.title);
-            // Получаем подписанные URL для каждого облачного трека.
-            const signed = await Promise.all(tracks.map(t => signD3F3KTAudio(t.storagePath)));
+            // Сначала ставим плейлист — треки появятся в D3F3KT-табу без ожидания
+            // signed-URL. Signed-URL получаем в фоне и подставляем в audioUrl позже,
+            // чтобы fetch к edge-функции не блокировал отображение треков.
             cloudD3F3KT = {
-                tracks: tracks.map((t, i) => ({
-                    ...t,
-                    audioUrl: signed[i] || ''
+                tracks: tracks.map(t => ({
+                    title: t.title,
+                    subtitle: t.subtitle,
+                    duration: t.duration,
+                    storagePath: t.storagePath,
+                    spotifyUrl: t.spotifyUrl,
+                    yandexUrl: t.yandexUrl,
+                    sortOrder: t.sortOrder,
+                    audioUrl: '' // заполнится в фоне
                 }))
             };
+            // Значение cloudD3F3KT будет возвращено, но signed-URL решим в фоне.
+            (async () => {
+                const signed = await Promise.all(
+                    cloudD3F3KT.tracks.map(t => signD3F3KTAudio(t.storagePath))
+                );
+                cloudD3F3KT.tracks.forEach((t, i) => { t.audioUrl = signed[i] || ''; });
+                renderAll(); // обновить плеер, если трек уже играет
+            })();
             return cloudD3F3KT;
         } catch (_) {
             return null;

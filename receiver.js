@@ -173,6 +173,29 @@
     // Полный экземпляр album_d3f3kt из облака: треки, загруженные через
     // Supabase (soma_d3f3kt_tracks), заменяют/добавляются к статическим в music.js.
     let cloudD3F3KT = null; // { tracks: [{ title, subtitle, duration, audioUrl, spotifyUrl, yandexUrl, sortOrder }] } | null
+    const D3F3KT_SIGN_URL = (typeof window !== 'undefined' && window.SOMA_CONFIG && window.SOMA_CONFIG.D3F3KT_SIGNED_URL)
+        || 'https://acwekuahvcfubzxcxwcb.supabase.co/functions/v1/d3f3kt-signed-url';
+
+    // Запрашивает подписанный (signed) URL для аудио-файла D3F3KT через edge-функцию.
+    // Bucket в Supabase private — прямой public-URL не работает; signed-URL действует
+    // ограниченное время и минуется только через edge-функцию (service role в env).
+    async function signD3F3KTAudio(storagePath) {
+        const p = String(storagePath || '').trim();
+        if (!p) return '';
+        // Если это уже полный signed/public URL — отдаём как есть.
+        if (/^https?:\/\//i.test(p)) return p;
+        try {
+            const u = new URL(D3F3KT_SIGN_URL);
+            u.searchParams.set('path', p);
+            u.searchParams.set('expiresIn', '3600');
+            const res = await fetch(u.toString());
+            if (!res.ok) return '';
+            const j = await res.json();
+            return j && j.url ? String(j.url) : '';
+        } catch (_) {
+            return '';
+        }
+    }
 
     async function loadD3F3KTCloud() {
         if (cloudD3F3KT) return cloudD3F3KT;
@@ -186,16 +209,24 @@
             if (error || !Array.isArray(data) || !data.length) {
                 return null;
             }
-            cloudD3F3KT = {
-                tracks: data.map((r, i) => ({
+            const tracks = data
+                .map((r, i) => ({
                     title: String(r.title || '').trim(),
                     subtitle: String(r.subtitle || '').trim(),
                     duration: Number(r.duration) || 180,
-                    audioUrl: String(r.audio_url || ''),
+                    storagePath: String(r.audio_url || ''),
                     spotifyUrl: String(r.spotify_url || ''),
                     yandexUrl: String(r.yandex_url || ''),
                     sortOrder: Number(r.sort_order) || i
-                })).filter(t => t.title)
+                }))
+                .filter(t => t.title);
+            // Получаем подписанные URL для каждого облачного трека.
+            const signed = await Promise.all(tracks.map(t => signD3F3KTAudio(t.storagePath)));
+            cloudD3F3KT = {
+                tracks: tracks.map((t, i) => ({
+                    ...t,
+                    audioUrl: signed[i] || ''
+                }))
             };
             return cloudD3F3KT;
         } catch (_) {

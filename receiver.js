@@ -271,9 +271,17 @@
             };
             // Значение cloudD3F3KT будет возвращено, но signed-URL решим в фоне.
             (async () => {
-                const signed = await Promise.all(
+                // Подпись signed-URL: одна основная попытка + одна повторная
+                // (cold-start edge-функции после deploy может превысить таймаут
+                // первой попытки, поэтому если все пустые — ждем и пробуем снова).
+                const trySign = async () => Promise.all(
                     cloudD3F3KT.tracks.map(t => signD3F3KTAudio(t.storagePath))
                 );
+                let signed = await trySign();
+                if (signed.every(s => !s)) {
+                    await new Promise(r => setTimeout(r, 4000));
+                    signed = await trySign();
+                }
                 cloudD3F3KT.tracks.forEach((t, i) => { t.audioUrl = signed[i] || ''; });
                 // Если сейчас играет D3F3KT cloud-трек, который теперь получил signed-URL —
                 // перезапустить воспроизведение с реальным аудио (иначе остаётся синтез).

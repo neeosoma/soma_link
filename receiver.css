@@ -902,7 +902,24 @@
     color: #ffea9e;
 }
 
-/* YouTube — канал проекта (кнопка-ссылка, не источник звука). Красный акцент как бренд. */
+/* Spotify / Яндекс / YouTube — кнопки-ссылки на каналы проекта.
+   Бренд-цвет в том же ламповом духе: подсветка текста и акцент на hover. */
+.rx-src-chip--spotify {
+    color: rgba(168, 245, 196, 0.82);
+}
+.rx-src-chip--spotify:hover {
+    border-color: rgba(58, 216, 118, 0.5);
+    color: #a8f5c4;
+}
+
+.rx-src-chip--yandex {
+    color: rgba(255, 234, 158, 0.82);
+}
+.rx-src-chip--yandex:hover {
+    border-color: rgba(255, 208, 72, 0.5);
+    color: #ffea9e;
+}
+
 .rx-src-chip--youtube {
     color: rgba(255, 158, 162, 0.78);
 }

@@ -172,7 +172,8 @@
     // --- D3F3KT треки из Supabase (cloud) ---
     // Полный экземпляр album_d3f3kt из облака: треки, загруженные через
     // Supabase (soma_d3f3kt_tracks), заменяют/добавляются к статическим в music.js.
-    let cloudD3F3KT = null; // { tracks: [{ title, subtitle, duration, audioUrl, spotifyUrl, yandexUrl, sortOrder }] } | null
+    let cloudD3F3KT = null; // { tracks: [...] } | null — кэш успешной загрузки
+    let cloudD3F3KTLoading = false; // ин-флаг: загрузка идёт, чтобы не запускать параллельно
     const D3F3KT_SIGN_URL = (typeof window !== 'undefined' && window.SOMA_CONFIG && window.SOMA_CONFIG.D3F3KT_SIGNED_URL)
         || 'https://acwekuahvcfubzxcxwcb.supabase.co/functions/v1/d3f3kt-signed-url';
 
@@ -198,9 +199,16 @@
     }
 
     async function loadD3F3KTCloud() {
+        // Уже загружено — кэш.
         if (cloudD3F3KT) return cloudD3F3KT;
-        if (typeof supabaseClient === 'undefined' || !supabaseClient) return null;
+        // Загрузка уже идёт — ждём ее завершения.
+        if (cloudD3F3KTLoading) {
+            while (cloudD3F3KTLoading) { await new Promise(r => setTimeout(r, 60)); }
+            return cloudD3F3KT;
+        }
+        cloudD3F3KTLoading = true;
         try {
+            if (typeof supabaseClient === 'undefined' || !supabaseClient) return null;
             const { data, error } = await supabaseClient
                 .from('soma_d3f3kt_tracks')
                 .select('album,title,subtitle,duration,audio_url,spotify_url,yandex_url,sort_order')
@@ -231,6 +239,8 @@
             return cloudD3F3KT;
         } catch (_) {
             return null;
+        } finally {
+            cloudD3F3KTLoading = false;
         }
     }
 
@@ -1531,6 +1541,12 @@
             btn.addEventListener('click', () => {
                 state.tab = btn.dataset.rxTab || 'all';
                 renderAll();
+                // При открытии D3F3KT перепробуем подгрузить треки из облака
+                // (первый вызов при openReceiver мог провалиться, если supabaseClient
+                // ещё не был готов).
+                if (state.tab === 'd3f3kt' && !cloudD3F3KT) {
+                    loadD3F3KTCloud().then(loaded => { if (loaded) renderAll(); });
+                }
             });
         });
 

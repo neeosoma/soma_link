@@ -169,6 +169,40 @@
         return (typeof window !== 'undefined' && Array.isArray(window.SOMA_ALBUMS)) ? window.SOMA_ALBUMS : [];
     }
 
+    // --- D3F3KT треки из Supabase (cloud) ---
+    // Полный экземпляр album_d3f3kt из облака: треки, загруженные через
+    // Supabase (soma_d3f3kt_tracks), заменяют/добавляются к статическим в music.js.
+    let cloudD3F3KT = null; // { tracks: [{ title, subtitle, duration, audioUrl, spotifyUrl, yandexUrl, sortOrder }] } | null
+
+    async function loadD3F3KTCloud() {
+        if (cloudD3F3KT) return cloudD3F3KT;
+        if (typeof supabaseClient === 'undefined' || !supabaseClient) return null;
+        try {
+            const { data, error } = await supabaseClient
+                .from('soma_d3f3kt_tracks')
+                .select('album,title,subtitle,duration,audio_url,spotify_url,yandex_url,sort_order')
+                .eq('album', 'd3f3kt')
+                .order('sort_order', { ascending: true });
+            if (error || !Array.isArray(data) || !data.length) {
+                return null;
+            }
+            cloudD3F3KT = {
+                tracks: data.map((r, i) => ({
+                    title: String(r.title || '').trim(),
+                    subtitle: String(r.subtitle || '').trim(),
+                    duration: Number(r.duration) || 180,
+                    audioUrl: String(r.audio_url || ''),
+                    spotifyUrl: String(r.spotify_url || ''),
+                    yandexUrl: String(r.yandex_url || ''),
+                    sortOrder: Number(r.sort_order) || i
+                })).filter(t => t.title)
+            };
+            return cloudD3F3KT;
+        } catch (_) {
+            return null;
+        }
+    }
+
     function albumTracks() {
         const out = [];
         getAlbums().forEach(album => {
@@ -199,6 +233,36 @@
                 });
             });
         });
+        // D3F3KT-треки из облака (Supabase) — добавляются к статическим.
+        if (cloudD3F3KT && Array.isArray(cloudD3F3KT.tracks) && cloudD3F3KT.tracks.length) {
+            const base = out.filter(t => t.albumId === 'album_d3f3kt');
+            const baseTitles = new Set(base.map(t => t.title));
+            cloudD3F3KT.tracks.forEach((ct, i) => {
+                if (baseTitles.has(ct.title)) return; // не дублируем статические
+                out.push({
+                    id: `album.album_d3f3kt.cloud.${i}`,
+                    albumId: 'album_d3f3kt',
+                    albumTitle: 'D3F3KT',
+                    title: ct.title,
+                    subtitle: ct.subtitle || 'D3F3KT · облачный трек',
+                    note: 'Трек из Supabase облака фонотеки',
+                    freq: '88.4',
+                    duration: ct.duration,
+                    collectible: false,
+                    priceUsd: 'Free',
+                    stars: 0,
+                    buyUrl: '',
+                    wax: 'obsidian',
+                    accent: '#5ce1ff',
+                    glow: '#0b6e8c',
+                    audioUrl: ct.audioUrl || '',
+                    spotifyUrl: ct.spotifyUrl || '',
+                    yandexUrl: ct.yandexUrl || '',
+                    coverUrl: '',
+                    synth: undefined
+                });
+            });
+        }
         return out;
     }
 
@@ -1522,6 +1586,10 @@
         }
         renderAll();
         ensureUiLoop();
+        // Подгружаем D3F3KT-треки из Supabase облака и обновляем фонотеку.
+        loadD3F3KTCloud().then(loaded => {
+            if (loaded) renderAll();
+        });
     }
 
     function closeReceiver() {

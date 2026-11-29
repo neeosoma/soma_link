@@ -193,7 +193,7 @@
             u.searchParams.set('path', p);
             u.searchParams.set('expiresIn', '3600');
             const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 8000);
+            const timer = setTimeout(() => ctrl.abort(), 20000);
             let res;
             try {
                 res = await fetch(u.toString(), { signal: ctrl.signal });

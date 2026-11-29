@@ -1312,7 +1312,7 @@
                                     <button type="button" class="rx-tab" data-rx-tab="all" aria-pressed="true">ВСЕ</button>
                                     <button type="button" class="rx-tab" data-rx-tab="radio" aria-pressed="false">ЭФИР</button>
                                     <button type="button" class="rx-tab rx-tab--gold" data-rx-tab="collect" aria-pressed="false">✦ CD</button>
-                                    <button type="button" class="rx-tab rx-tab--emerald" data-rx-tab="d3f3kt" aria-pressed="false">D3F3KT</button>
+                                    <button type="button" class="rx-tab rx-tab--cyan" data-rx-tab="d3f3kt" aria-pressed="false">D3F3KT</button>
                                     <button type="button" class="rx-tab" data-rx-tab="owned" aria-pressed="false" id="rx-tab-owned">МОИ</button>
                                 </div>
                                 <div class="rx-sources" aria-label="Каналы проекта">

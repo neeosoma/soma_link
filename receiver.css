@@ -939,6 +939,15 @@
     opacity: 0.46;
 }
 
+/* D3F3KT — таб альбома, перемещённый в строку каналов после YouTube */
+.rx-src-tab {
+    margin-left: 4px;
+}
+.rx-src-tab:hover {
+    border-color: rgba(92, 225, 255, 0.45);
+    color: #d6f8ff;
+}
+
 /* СПИСОК ПЛАСТИНОК ФОНОТЕКИ */
 .rx-list {
     flex: 1;

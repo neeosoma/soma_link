@@ -1531,7 +1531,6 @@
                                     <button type="button" class="rx-tab" data-rx-tab="all" aria-pressed="true">ВСЕ</button>
                                     <button type="button" class="rx-tab" data-rx-tab="radio" aria-pressed="false">ЭФИР</button>
                                     <button type="button" class="rx-tab rx-tab--gold" data-rx-tab="collect" aria-pressed="false">✦ CD</button>
-                                    <button type="button" class="rx-tab rx-tab--cyan" data-rx-tab="d3f3kt" aria-pressed="false">D3F3KT</button>
                                     <button type="button" class="rx-tab" data-rx-tab="owned" aria-pressed="false" id="rx-tab-owned">МОИ</button>
                                 </div>
                                 <div class="rx-sources" aria-label="Каналы проекта">
@@ -1547,6 +1546,7 @@
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.13-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.37.51A3.02 3.02 0 0 0 .5 6.2C0 8.07 0 12 0 12s0 3.93.5 5.8a3.02 3.02 0 0 0 2.13 2.14c1.87.51 9.37.51 9.37.51s7.5 0 9.37-.51a3.02 3.02 0 0 0 2.13-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.8zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>
                                         <span>YOUTUBE</span>
                                     </button>
+                                    <button type="button" class="rx-tab rx-tab--cyan rx-src-tab" data-rx-tab="d3f3kt" aria-pressed="false" title="Альбом D3F3KT из Supabase облака">D3F3KT</button>
                                 </div>
                             </div>
                             <div class="rx-list" id="rx-list" role="listbox" aria-label="Список пластинок"></div>

@@ -215,6 +215,9 @@
                 .eq('album', 'd3f3kt')
                 .order('sort_order', { ascending: true });
             if (error || !Array.isArray(data) || !data.length) {
+                if (typeof console !== 'undefined' && console.error) {
+                    console.error('[D3F3KT cloud] error:', error, '| data:', data);
+                }
                 return null;
             }
             const tracks = data

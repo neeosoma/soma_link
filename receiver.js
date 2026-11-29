@@ -182,11 +182,12 @@
     // ограниченное время и минуется только через edge-функцию (service role в env).
     // Обязательно с таймаутом: если edge-функция/сеть не отвечает, fetch без
     // таймаута может зависать бесконечно и блокировать загрузку плейлиста.
+    // Возвращает { url, error } — error нужен, чтобы показать причину в UI.
     async function signD3F3KTAudio(storagePath) {
         const p = String(storagePath || '').trim();
-        if (!p) return '';
+        if (!p) return { url: '', error: 'empty path' };
         // Если это уже полный signed/public URL — отдаём как есть.
-        if (/^https?:\/\//i.test(p)) return p;
+        if (/^https?:\/\//i.test(p)) return { url: p, error: '' };
         try {
             const u = new URL(D3F3KT_SIGN_URL);
             u.searchParams.set('path', p);
@@ -200,24 +201,27 @@
                 clearTimeout(timer);
             }
             if (!res.ok) {
+                const err = `HTTP ${res.status}`;
                 if (typeof console !== 'undefined' && console.error) {
-                    console.error('[D3F3KT audio] sign error:', res.status, p);
+                    console.error('[D3F3KT audio] sign error:', err, p);
                 }
-                return '';
+                return { url: '', error: err };
             }
             let j;
             try { j = await res.json(); } catch (e) {
+                const err = 'bad json: ' + (e && e.message || e);
                 if (typeof console !== 'undefined' && console.error) {
-                    console.error('[D3F3KT audio] bad json:', p, e);
+                    console.error('[D3F3KT audio] bad json:', p, err);
                 }
-                return '';
+                return { url: '', error: err };
             }
+            const url = j && j.url ? String(j.url) : '';
             if (typeof console !== 'undefined' && console.info) {
-                console.info('[D3F3KT audio] signed url for', p, ':', j && j.url ? 'OK' : 'EMPTY');
+                console.info('[D3F3KT audio] signed url for', p, ':', url ? 'OK' : 'EMPTY');
             }
-            return j && j.url ? String(j.url) : '';
-        } catch (_) {
-            return '';
+            return { url, error: url ? '' : 'empty response' };
+        } catch (e) {
+            return { url: '', error: String(e && e.message || e) };
         }
     }
 
@@ -280,14 +284,18 @@
                     cloudD3F3KT.tracks.map(t => signD3F3KTAudio(t.storagePath))
                 );
                 let signed = await trySign();
-                if (signed.every(s => !s)) {
+                if (signed.every(s => !s.url)) {
                     await new Promise(r => setTimeout(r, 4000));
                     signed = await trySign();
                 }
-                cloudD3F3KT.tracks.forEach((t, i) => { t.audioUrl = signed[i] || ''; });
+                cloudD3F3KT.tracks.forEach((t, i) => { t.audioUrl = signed[i].url || ''; });
+                // Сохраним последнюю ошибку подписи — показываем её в UI-уведомлении.
+                cloudD3F3KT._lastSignError = signed.some(s => s.error)
+                    ? signed.filter(s => s.error).map(s => s.error).join(' | ')
+                    : '';
                 // Если сейчас играет D3F3KT cloud-трек, который теперь получил signed-URL —
                 // перезапустить воспроизведение с реальным аудио (иначе остаётся синтез).
-                const signedSummary = signed.map((s, i) => (s ? 'OK' : 'EMPTY:' + cloudD3F3KT.tracks[i].storagePath));
+                const signedSummary = signed.map((s, i) => (s.url ? 'OK' : 'EMPTY(' + s.error + '):' + cloudD3F3KT.tracks[i].storagePath));
                 if (typeof console !== 'undefined' && console.info) {
                     console.info('[D3F3KT audio] signed urls:', signedSummary.join(' | '));
                 }
@@ -1048,7 +1056,8 @@
                 await signedReady;
                 const fresh = getTrackById(state.trackId);
                 if (fresh && fresh.albumId === 'album_d3f3kt' && !fresh.audioUrl) {
-                    showNotice('Не удалось получить аудио-файл трека — воспроизведение синтеза.', 6000);
+                    const reason = (cloudD3F3KT && cloudD3F3KT._lastSignError) || 'нет ответа edge-функции';
+                    showNotice('Не удалось получить аудио-файл трека: ' + reason + ' — воспроизведение синтеза.', 9000);
                 }
             }
             startPlayback();

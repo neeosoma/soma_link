@@ -270,7 +270,9 @@
                 }))
             };
             // Значение cloudD3F3KT будет возвращено, но signed-URL решим в фоне.
-            (async () => {
+            // Promise храним на cloudD3F3KT._signing, чтобы клик по треку мог
+            // подождать подпись до старта воспроизведения (без race).
+            cloudD3F3KT._signing = (async () => {
                 // Подпись signed-URL: одна основная попытка + одна повторная
                 // (cold-start edge-функции после deploy может превысить таймаут
                 // первой попытки, поэтому если все пустые — ждем и пробуем снова).
@@ -1016,7 +1018,7 @@
         state.trayTimer = setTimeout(() => { closeTray(); state.trayTimer = null; }, 820);
     }
 
-    function selectTrack(id, autoPlay) {
+    async function selectTrack(id, autoPlay) {
         const tr = getTrackById(id);
         if (!tr) return;
         const changed = state.trackId !== tr.id;
@@ -1034,6 +1036,21 @@
             if (!resolveStreamForTrack(tr, state.source)) state.source = 'cd';
         }
         if (autoPlay && state.source === 'cd') {
+            // D3F3KT cloud-трек: дождёмся подписи signed-URL до старта,
+            // чтобы сразу играло реальное аудио (без race-синтеза).
+            if (tr.albumId === 'album_d3f3kt' && !tr.audioUrl && cloudD3F3KT && cloudD3F3KT._signing) {
+                // Дождёмся подписи (граница 10 сек), иначе начнём синтез,
+                // а background-повтор подхватит и перезапустит аудио позже.
+                const signedReady = Promise.race([
+                    cloudD3F3KT._signing,
+                    new Promise(r => setTimeout(r, 10000))
+                ]);
+                await signedReady;
+                const fresh = getTrackById(state.trackId);
+                if (fresh && fresh.albumId === 'album_d3f3kt' && !fresh.audioUrl) {
+                    showNotice('Не удалось получить аудио-файл трека — воспроизведение синтеза.', 6000);
+                }
+            }
             startPlayback();
         } else {
             if (changed && state.playing) startPlayback();

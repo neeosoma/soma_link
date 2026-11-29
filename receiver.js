@@ -174,14 +174,20 @@
     // Supabase (soma_d3f3kt_tracks), заменяют/добавляются к статическим в music.js.
     let cloudD3F3KT = null; // { tracks: [...] } | null — кэш успешной загрузки
     let cloudD3F3KTLoading = false; // ин-флаг: загрузка идёт, чтобы не запускать параллельно
-    const D3F3KT_SIGN_URL = (typeof window !== 'undefined' && window.SOMA_CONFIG && window.SOMA_CONFIG.D3F3KT_SIGNED_URL)
-        || 'https://acwekuahvcfubzxcxwcb.supabase.co/functions/v1/d3f3kt-signed-url';
+    // Bucket с аудио D3F3KT (private). Подпись — client-side через
+    // Storage SDK + RLS-политика d3f3kt_anon_select (без edge-функции).
+    const D3F3KT_BUCKET = (typeof window !== 'undefined' && window.SOMA_CONFIG && window.SOMA_CONFIG.D3F3KT_BUCKET)
+        || 'NEEOSOMA - D3F3KT';
 
-    // Запрашивает подписанный (signed) URL для аудио-файла D3F3KT через edge-функцию.
-    // Bucket в Supabase private — прямой public-URL не работает; signed-URL действует
-    // ограниченное время и минуется только через edge-функцию (service role в env).
-    // Обязательно с таймаутом: если edge-функция/сеть не отвечает, fetch без
-    // таймаута может зависать бесконечно и блокировать загрузку плейлиста.
+    // Запрашивает подписанный (signed) URL для аудио-файла D3F3KT через
+    // Supabase Storage SDK (client-side, publishable key).
+    // Bucket в Supabase private — прямой public-URL не работает; signed-URL
+    // действует ограниченное время. RLS-политика `d3f3kt_anon_select`
+    // позволяет anon/authenticated SELECT только 3 объектов D3F3KT,
+    // поэтому подпись работает без edge-функции (edge-runtime проекта
+    // не отвечает на запросы).
+    // Обязательно с таймаутом: если сеть не отвечает, fetch может
+    // зависать бесконечно и блокировать загрузку плейлиста.
     // Возвращает { url, error } — error нужен, чтобы показать причину в UI.
     async function signD3F3KTAudio(storagePath) {
         const p = String(storagePath || '').trim();
@@ -189,37 +195,39 @@
         // Если это уже полный signed/public URL — отдаём как есть.
         if (/^https?:\/\//i.test(p)) return { url: p, error: '' };
         try {
-            const u = new URL(D3F3KT_SIGN_URL);
-            u.searchParams.set('path', p);
-            u.searchParams.set('expiresIn', '3600');
+            if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.storage) {
+                return { url: '', error: 'no supabase client' };
+            }
             const ctrl = new AbortController();
             const timer = setTimeout(() => ctrl.abort(), 20000);
-            let res;
+            let data, error;
             try {
-                res = await fetch(u.toString(), { signal: ctrl.signal });
+                const r = await supabaseClient.storage
+                    .from(D3F3KT_BUCKET)
+                    .createSignedUrl(p, 3600, { deleteAfter: false });
+                if (r && typeof r.then === 'function') {
+                    const out = await r;
+                    data = out && out.data;
+                    error = out && out.error;
+                } else {
+                    data = r && r.data;
+                    error = r && r.error;
+                }
             } finally {
                 clearTimeout(timer);
             }
-            if (!res.ok) {
-                const err = `HTTP ${res.status}`;
+            if (error || !data || !data.signedUrl) {
+                const err = (error && (error.message || String(error))) || 'empty response';
                 if (typeof console !== 'undefined' && console.error) {
                     console.error('[D3F3KT audio] sign error:', err, p);
                 }
                 return { url: '', error: err };
             }
-            let j;
-            try { j = await res.json(); } catch (e) {
-                const err = 'bad json: ' + (e && e.message || e);
-                if (typeof console !== 'undefined' && console.error) {
-                    console.error('[D3F3KT audio] bad json:', p, err);
-                }
-                return { url: '', error: err };
-            }
-            const url = j && j.url ? String(j.url) : '';
+            const url = String(data.signedUrl);
             if (typeof console !== 'undefined' && console.info) {
                 console.info('[D3F3KT audio] signed url for', p, ':', url ? 'OK' : 'EMPTY');
             }
-            return { url, error: url ? '' : 'empty response' };
+            return { url, error: '' };
         } catch (e) {
             return { url: '', error: String(e && e.message || e) };
         }

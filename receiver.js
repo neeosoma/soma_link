@@ -261,6 +261,14 @@
                     cloudD3F3KT.tracks.map(t => signD3F3KTAudio(t.storagePath))
                 );
                 cloudD3F3KT.tracks.forEach((t, i) => { t.audioUrl = signed[i] || ''; });
+                // Если сейчас играет D3F3KT cloud-трек, который теперь получил signed-URL —
+                // перезапустить воспроизведение с реальным аудио (иначе остаётся синтез).
+                if (state.playing) {
+                    const refreshed = getTrackById(state.trackId);
+                    if (refreshed && refreshed.albumId === 'album_d3f3kt' && refreshed.audioUrl) {
+                        startPlayback();
+                    }
+                }
                 renderAll(); // обновить плеер, если трек уже играет
             })();
             return cloudD3F3KT;

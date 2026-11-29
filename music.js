@@ -3,9 +3,9 @@
 // Пустые ссылки автоматически скрываются.
 window.SOMA_MUSIC = {
   name: 'NEEOSOMA',
-  yandex: '',   // ссылка на Яндекс Музыку
-  spotify: '',  // ссылка на Spotify
-  youtube: ''   // ссылка на YouTube
+  yandex: 'https://music.yandex.ru/artist/26816579',   // ссылка на Яндекс Музыку
+  spotify: 'https://open.spotify.com/artist/4l4f80yQCqFtV7tNK98EeH',  // ссылка на Spotify
+  youtube: 'https://www.youtube.com/@neeosoma'   // ссылка на YouTube
 };
 
 // ===== 2. СТРИМИНГОВЫЕ ПЛЕЙЛИСТЫ ДЛЯ ПРИЁМНИКА NEEOSOMA // AV-88 (ОПЦИОНАЛЬНО) =====

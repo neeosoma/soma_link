@@ -61,15 +61,19 @@ grant execute on function public.station_days_in_app_total() to anon, authentica
 comment on function public.station_days_in_app_total() is
     'Total person-days spent in the app since registration, counted from each user registration time; a global aggregate with no per-user data.';
 
--- Per-account lifetime: full days since THIS Auth identity first entered the
--- game, read from the Auth account's own created_at (auth.users). The
--- soma_users.created_at column was backfilled with the migration time for
+-- Per-account lifetime: full days since THIS account profile first entered the
+-- game, read from the EARLIEST Auth session bound to the profile (auth.users).
+-- The soma_users.created_at column was backfilled with the migration time for
 -- pre-existing rows, so it cannot represent the real first entry —
--- auth.users.created_at is the true account birth time. Every registered
--- account sees its own real stat, never anyone else's. greatest(1, ...) so a
--- fresh account (less than a day old) shows «1 д.» — the day of first entry —
--- instead of «0 д.». floor (not ceil) keeps exact whole-day boundaries from
--- drifting up a day by a millisecond.
+-- auth.users.created_at is the true session birth time. We take the MIN across
+-- every session bound to the current profile, because Anonymous Auth creates a
+-- fresh Auth identity in each client (browser, Telegram, new device), so a
+-- per-session created_at made the day count drift per client (e.g. 6 in the
+-- browser, 9 in Telegram for one account). The MIN is the real first entry and
+-- is constant across clients. Every registered account sees its own real stat,
+-- never anyone else's. greatest(1, ...) so a fresh account (less than a day
+-- old) shows «1 д.» — the day of first entry — instead of «0 д.». floor (not
+-- ceil) keeps exact whole-day boundaries from drifting up a day by a millisecond.
 create or replace function public.my_soma_account_days()
 returns integer
 language sql
@@ -79,18 +83,22 @@ set search_path = ''
 as $$
     select coalesce((
         select case
-            when floor(extract(epoch from now() - au.created_at) / 86400)::integer is null then 0
-            else greatest(1, floor(extract(epoch from now() - au.created_at) / 86400)::integer)
+            when floor(extract(epoch from now() - min(au.created_at)) / 86400)::integer is null then 0
+            else greatest(1, floor(extract(epoch from now() - min(au.created_at)) / 86400)::integer)
         end
           from soma_private.user_profile_bindings b
           join auth.users au on au.id = b.auth_id
-         where b.auth_id = auth.uid()
+         where b.profile_uid = (
+               select b2.profile_uid
+                 from soma_private.user_profile_bindings b2
+                where b2.auth_id = auth.uid()
+             )
     ), 0)::integer
 $$;
 
 revoke all on function public.my_soma_account_days() from public, anon, authenticated;
 grant execute on function public.my_soma_account_days() to authenticated;
 comment on function public.my_soma_account_days() is
-    'Full days since the current Auth identity profile was created; per-account lifetime only, never another user data.';
+    'Full days since THIS account profile first entered the game; counted from the earliest Auth session bound to the current profile, so it is constant across browser, Telegram and new devices. Per-account lifetime only, never another user data.';
 
 commit;

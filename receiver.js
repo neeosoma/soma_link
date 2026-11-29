@@ -1319,6 +1319,10 @@
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.8 6.5h-2.1c-2.2 0-3.7 1.3-3.7 3.4 0 1.5.7 2.5 2.1 3.1l-2.4 4.5h1.9l2.2-4.2h.5v4.2h1.7V6.5h-.2zm-1.5 5.1h-.6c-1.2 0-2-.7-2-1.8 0-1.2.8-1.9 2-1.9h.6v3.7z"/></svg>
                                         <span>Я.МУЗЫКА</span>
                                     </button>
+                                    <button type="button" class="rx-src-chip rx-src-chip--youtube" data-rx-src="youtube" id="rx-src-youtube" aria-pressed="false" title="Открыть канал NEEOSOMA на YouTube">
+                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.13-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.37.51A3.02 3.02 0 0 0 .5 6.2C0 8.07 0 12 0 12s0 3.93.5 5.8a3.02 3.02 0 0 0 2.13 2.14c1.87.51 9.37.51 9.37.51s7.5 0 9.37-.51a3.02 3.02 0 0 0 2.13-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.8zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>
+                                        <span>YOUTUBE</span>
+                                    </button>
                                 </div>
                             </div>
                             <div class="rx-list" id="rx-list" role="listbox" aria-label="Список пластинок"></div>
@@ -1431,7 +1435,17 @@
         });
 
         ov.querySelectorAll('[data-rx-src]').forEach(btn => {
-            btn.addEventListener('click', () => setSource(btn.dataset.rxSrc || 'cd'));
+            btn.addEventListener('click', () => {
+                const src = btn.dataset.rxSrc || 'cd';
+                // YouTube — канал проекта ( ссылка ), не источник звука: открываем в приложении/браузере.
+                if (src === 'youtube') {
+                    const yurl = (window.SOMA_MUSIC && window.SOMA_MUSIC.youtube) || '';
+                    if (typeof openExt === 'function') openExt(yurl);
+                    else if (yurl) window.open(yurl, '_blank');
+                    return;
+                }
+                setSource(src);
+            });
         });
 
         // Тактильная прокрутка по дорожке пластинки (поддерживает и мышь, и тач, и повёрнутый ±90° Fullscreen!)
